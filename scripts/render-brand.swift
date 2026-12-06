@@ -16,6 +16,8 @@ CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: fontPath) as CFURL, .proce
 
 /// Flat chocolate-milk syrup colour (matte, no gloss).
 let SYRUP_COLOR = "#8F5D3D"
+/// How much further down the syrup reaches on the app icon's "C" than on the splash wordmark.
+let ICON_DRIP_DEPTH: CGFloat = 1.7
 
 func color(_ hex: String) -> NSColor {
   let h = hex.replacingOccurrences(of: "#", with: "")
@@ -33,14 +35,16 @@ func wordmark(_ text: String, size: CGFloat, letter: NSColor, dot: NSColor) -> N
 
 /// Draws `str` centred on its visible ink (not the font's line box), so it looks optically centred,
 /// then the syrup over its letters (not the dot) at `progress` (0 = none, 1 = fully settled).
-func drawCentred(_ str: NSAttributedString, in rect: NSRect, progress: CGFloat) {
+func drawCentred(_ str: NSAttributedString, in rect: NSRect, progress: CGFloat, depthScale: CGFloat = 1) {
   let line = CTLineCreateWithAttributedString(str)
   let ink = CTLineGetImageBounds(line, nil)
   let ctx = NSGraphicsContext.current!.cgContext
   let origin = CGPoint(x: rect.midX - ink.width / 2 - ink.minX, y: rect.midY - ink.height / 2 - ink.minY)
   ctx.textPosition = origin
   CTLineDraw(line, ctx)
-  if progress > 0 { drawSyrup(line: line, origin: origin, letterCount: str.length - 1, progress: progress, ctx: ctx) }
+  if progress > 0 {
+    drawSyrup(line: line, origin: origin, letterCount: str.length - 1, progress: progress, depthScale: depthScale, ctx: ctx)
+  }
 }
 
 /// Outlines of the first `count` glyphs of a line (the letters, without the final dot), one per letter.
@@ -78,7 +82,8 @@ func easeOutBack(_ t: CGFloat) -> CGFloat {
 /// Chocolate-milk syrup over the top of each letter, with a smooth wavy lower edge.
 /// Clipped to the letter shapes so the text stays crisp and readable.
 /// The pour sweeps left to right: each letter starts a little after the one before.
-func drawSyrup(line: CTLine, origin: CGPoint, letterCount: Int, progress p: CGFloat, ctx: CGContext) {
+func drawSyrup(line: CTLine, origin: CGPoint, letterCount: Int, progress p: CGFloat, depthScale: CGFloat = 1,
+               ctx: CGContext) {
   let letters = letterPaths(line, origin: origin, count: letterCount)
   // One size for every letter, from the tallest, so the waves match across the word.
   let h = letters.reduce(CGFloat(0)) { max($0, $1.boundingBoxOfPath.height) }
@@ -91,7 +96,7 @@ func drawSyrup(line: CTLine, origin: CGPoint, letterCount: Int, progress p: CGFl
     let coat = easeOut(clamp(q / 0.5))               // syrup spreads over the top first…
     let drip = q <= 0.3 ? 0 : easeOutBack(clamp((q - 0.3) / 0.7)) // …then the waves stretch down
     if coat > 0 {
-      drawSyrupCoat(on: letter, size: h, depths: depths, offset: index * 3, coat: coat, drip: drip, ctx: ctx)
+      drawSyrupCoat(on: letter, size: h, depths: depths, offset: index * 3, coat: coat * depthScale, drip: drip, ctx: ctx)
     }
   }
 }
@@ -175,7 +180,7 @@ case "icon" where a.count >= 6:
   render(width: size, height: size, to: a[2], opaque: true) { rect in
     color(a[3]).setFill(); rect.fill()
     drawCentred(wordmark("C", size: CGFloat(size) * 0.62, letter: color(a[4]), dot: color(a[5])),
-                in: rect, progress: 1)
+                in: rect, progress: 1, depthScale: ICON_DRIP_DEPTH)
   }
   print("icon → \(a[2])")
 case "splash" where a.count >= 5:
