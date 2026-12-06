@@ -1,0 +1,28 @@
+// Generated list of the drip frames (assets/splash, made by scripts/render-brand.swift frames).
+// Static requires so the app bundles every frame.
+export const DRIP_FRAMES = [
+  require('../../assets/splash/splash-drip-00.png'),
+  require('../../assets/splash/splash-drip-01.png'),
+  require('../../assets/splash/splash-drip-02.png'),
+  require('../../assets/splash/splash-drip-03.png'),
+  require('../../assets/splash/splash-drip-04.png'),
+  require('../../assets/splash/splash-drip-05.png'),
+  require('../../assets/splash/splash-drip-06.png'),
+  require('../../assets/splash/splash-drip-07.png'),
+  require('../../assets/splash/splash-drip-08.png'),
+  require('../../assets/splash/splash-drip-09.png'),
+  require('../../assets/splash/splash-drip-10.png'),
+  require('../../assets/splash/splash-drip-11.png'),
+  require('../../assets/splash/splash-drip-12.png'),
+  require('../../assets/splash/splash-drip-13.png'),
+  require('../../assets/splash/splash-drip-14.png'),
+  require('../../assets/splash/splash-drip-15.png'),
+  require('../../assets/splash/splash-drip-16.png'),
+  require('../../assets/splash/splash-drip-17.png'),
+  require('../../assets/splash/splash-drip-18.png'),
+  require('../../assets/splash/splash-drip-19.png'),
+  require('../../assets/splash/splash-drip-20.png'),
+  require('../../assets/splash/splash-drip-21.png'),
+  require('../../assets/splash/splash-drip-22.png'),
+  require('../../assets/splash/splash-drip-23.png'),
+];

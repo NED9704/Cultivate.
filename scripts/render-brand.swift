@@ -1,0 +1,199 @@
+// Renders Cultivate.'s app icon and splash images with the logo font and a
+// melting chocolate-milk syrup over the letters.
+// Usage (run from the project folder):
+//   swift scripts/render-brand.swift icon   <out.png> <bg> <letter> <dot> [size]
+//   swift scripts/render-brand.swift splash <out.png> <letter> <dot> [width] [progress 0…1]
+//   swift scripts/render-brand.swift frames <outDir>  <letter> <dot> [width] [count]
+// Colours are hex like #261505. Icons are square with no transparency (Apple
+// rounds the corners itself); splash images have a transparent background.
+// "frames" writes splash-drip-00.png … for the animated splash (frame 0 = no syrup).
+import AppKit
+import CoreText
+
+let fontPath = "node_modules/@expo-google-fonts/bagel-fat-one/400Regular/BagelFatOne_400Regular.ttf"
+var fontError: Unmanaged<CFError>?
+CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: fontPath) as CFURL, .process, &fontError)
+
+/// Flat chocolate-milk syrup colour (matte, no gloss).
+let SYRUP_COLOR = "#8F5D3D"
+
+func color(_ hex: String) -> NSColor {
+  let h = hex.replacingOccurrences(of: "#", with: "")
+  let v = UInt32(h, radix: 16) ?? 0
+  return NSColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+                 blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+}
+
+func wordmark(_ text: String, size: CGFloat, letter: NSColor, dot: NSColor) -> NSAttributedString {
+  let font = NSFont(name: "BagelFatOne-Regular", size: size) ?? NSFont.boldSystemFont(ofSize: size)
+  let s = NSMutableAttributedString(string: text + ".", attributes: [.font: font, .foregroundColor: letter])
+  s.addAttribute(.foregroundColor, value: dot, range: NSRange(location: text.count, length: 1))
+  return s
+}
+
+/// Draws `str` centred on its visible ink (not the font's line box), so it looks optically centred,
+/// then the syrup over its letters (not the dot) at `progress` (0 = none, 1 = fully settled).
+func drawCentred(_ str: NSAttributedString, in rect: NSRect, progress: CGFloat) {
+  let line = CTLineCreateWithAttributedString(str)
+  let ink = CTLineGetImageBounds(line, nil)
+  let ctx = NSGraphicsContext.current!.cgContext
+  let origin = CGPoint(x: rect.midX - ink.width / 2 - ink.minX, y: rect.midY - ink.height / 2 - ink.minY)
+  ctx.textPosition = origin
+  CTLineDraw(line, ctx)
+  if progress > 0 { drawSyrup(line: line, origin: origin, letterCount: str.length - 1, progress: progress, ctx: ctx) }
+}
+
+/// Outlines of the first `count` glyphs of a line (the letters, without the final dot), one per letter.
+func letterPaths(_ line: CTLine, origin: CGPoint, count: Int) -> [CGPath] {
+  var paths: [CGPath] = []
+  var done = 0
+  for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+    let attrs = CTRunGetAttributes(run) as NSDictionary
+    let font = attrs[kCTFontAttributeName as String] as! CTFont
+    let n = CTRunGetGlyphCount(run)
+    var glyphs = [CGGlyph](repeating: 0, count: n)
+    var positions = [CGPoint](repeating: .zero, count: n)
+    CTRunGetGlyphs(run, CFRange(location: 0, length: n), &glyphs)
+    CTRunGetPositions(run, CFRange(location: 0, length: n), &positions)
+    for i in 0..<n where done < count {
+      if let g = CTFontCreatePathForGlyph(font, glyphs[i], nil) {
+        var t = CGAffineTransform(translationX: origin.x + positions[i].x, y: origin.y + positions[i].y)
+        if let placed = g.copy(using: &t) { paths.append(placed) }
+      }
+      done += 1
+    }
+  }
+  return paths
+}
+
+// Easing for a natural pour.
+func clamp(_ v: CGFloat) -> CGFloat { min(max(v, 0), 1) }
+func easeOut(_ t: CGFloat) -> CGFloat { 1 - pow(1 - t, 3) }
+/// Goes slightly past 1 and settles back, like syrup stretching then settling.
+func easeOutBack(_ t: CGFloat) -> CGFloat {
+  let c1: CGFloat = 1.4, c3 = c1 + 1
+  return 1 + c3 * pow(t - 1, 3) + c1 * pow(t - 1, 2)
+}
+
+/// Chocolate-milk syrup over the top of each letter, with a smooth wavy lower edge.
+/// Clipped to the letter shapes so the text stays crisp and readable.
+/// The pour sweeps left to right: each letter starts a little after the one before.
+func drawSyrup(line: CTLine, origin: CGPoint, letterCount: Int, progress p: CGFloat, ctx: CGContext) {
+  let letters = letterPaths(line, origin: origin, count: letterCount)
+  // One size for every letter, from the tallest, so the waves match across the word.
+  let h = letters.reduce(CGFloat(0)) { max($0, $1.boundingBoxOfPath.height) }
+  // How far each wave hangs below the coat (× h).
+  let depths: [CGFloat] = [0.15, 0.27, 0.11, 0.22, 0.31, 0.14, 0.24, 0.18]
+  let n = CGFloat(max(letters.count - 1, 1))
+  for (index, letter) in letters.enumerated() {
+    let delay = letters.count > 1 ? 0.25 * CGFloat(index) / n : 0
+    let q = clamp((p - delay) / 0.75)                // this letter's own 0…1
+    let coat = easeOut(clamp(q / 0.5))               // syrup spreads over the top first…
+    let drip = q <= 0.3 ? 0 : easeOutBack(clamp((q - 0.3) / 0.7)) // …then the waves stretch down
+    if coat > 0 {
+      drawSyrupCoat(on: letter, size: h, depths: depths, offset: index * 3, coat: coat, drip: drip, ctx: ctx)
+    }
+  }
+}
+
+func drawSyrupCoat(on letter: CGPath, size h: CGFloat, depths: [CGFloat], offset: Int,
+                   coat: CGFloat, drip: CGFloat, ctx: CGContext) {
+  let box = letter.boundingBoxOfPath
+  let coatBottom = box.maxY - h * 0.20 * coat   // where the solid coat ends, from this letter's top
+  let waveWidth = h * 0.84                       // wide waves = gentle, rounded drips
+
+  // Solid coat whose lower edge is a smooth sine-like wave (right to left).
+  // Each wave is a full cosine period, so it leaves and meets the coat line flat:
+  // the joins between waves are rounded, never pointy.
+  let syrup = CGMutablePath()
+  syrup.move(to: CGPoint(x: box.minX - h, y: box.maxY + h))
+  syrup.addLine(to: CGPoint(x: box.maxX + h, y: box.maxY + h))
+  syrup.addLine(to: CGPoint(x: box.maxX + h, y: coatBottom))
+  let start = box.maxX + waveWidth * (0.2 + 0.25 * CGFloat(offset % 3))
+  let end = box.minX - waveWidth
+  let step = max(h / 200, 0.5)
+  var x = start
+  while x >= end {
+    let along = (start - x) / waveWidth             // how many waves from the start
+    let wave = Int(along)
+    let t = along - CGFloat(wave)                   // 0…1 within this wave
+    let depth = h * depths[(offset + wave) % depths.count] * drip
+    let y = coatBottom - depth * (1 - cos(2 * .pi * t)) / 2
+    syrup.addLine(to: CGPoint(x: x, y: y))
+    x -= step
+  }
+  syrup.addLine(to: CGPoint(x: box.minX - h, y: coatBottom))
+  syrup.closeSubpath()
+
+  ctx.saveGState()
+  ctx.addPath(letter)
+  ctx.clip()
+  ctx.addPath(syrup)
+  ctx.setFillColor(color(SYRUP_COLOR).cgColor)
+  ctx.fillPath()
+  ctx.restoreGState()
+}
+
+/// `opaque`: no transparency channel at all (Apple rejects app icons that have one).
+func render(width: Int, height: Int, to path: String, opaque: Bool = false, draw: (NSRect) -> Void) {
+  let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8,
+                             samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+  NSGraphicsContext.saveGraphicsState()
+  NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+  draw(NSRect(x: 0, y: 0, width: width, height: height))
+  NSGraphicsContext.restoreGraphicsState()
+  let url = URL(fileURLWithPath: path)
+  if opaque {
+    // Copy into an RGB image with no alpha channel, then save that.
+    let rgb = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                        space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    rgb.draw(rep.cgImage!, in: CGRect(x: 0, y: 0, width: width, height: height))
+    let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(dest, rgb.makeImage()!, nil)
+    CGImageDestinationFinalize(dest)
+  } else {
+    try! rep.representation(using: .png, properties: [:])!.write(to: url)
+  }
+}
+
+/// The splash wordmark: "Cultivate." on a transparent background, 10:3.
+func renderSplash(to path: String, letter: String, dot: String, width: Int, progress: CGFloat) {
+  let height = Int(Double(width) * 0.3)
+  render(width: width, height: height, to: path) { rect in
+    NSColor.clear.setFill(); rect.fill()
+    drawCentred(wordmark("Cultivate", size: CGFloat(width) * 0.17, letter: color(letter), dot: color(dot)),
+                in: rect, progress: progress)
+  }
+}
+
+let a = CommandLine.arguments
+switch a.count > 1 ? a[1] : "" {
+case "icon" where a.count >= 6:
+  let size = a.count > 6 ? Int(a[6])! : 1024
+  render(width: size, height: size, to: a[2], opaque: true) { rect in
+    color(a[3]).setFill(); rect.fill()
+    drawCentred(wordmark("C", size: CGFloat(size) * 0.62, letter: color(a[4]), dot: color(a[5])),
+                in: rect, progress: 1)
+  }
+  print("icon → \(a[2])")
+case "splash" where a.count >= 5:
+  let width = a.count > 5 ? Int(a[5])! : 1200
+  let progress = a.count > 6 ? CGFloat(Double(a[6])!) : 1
+  renderSplash(to: a[2], letter: a[3], dot: a[4], width: width, progress: progress)
+  print("splash → \(a[2])")
+case "frames" where a.count >= 5:
+  let width = a.count > 5 ? Int(a[5])! : 900
+  let count = a.count > 6 ? Int(a[6])! : 24
+  try? FileManager.default.createDirectory(atPath: a[2], withIntermediateDirectories: true)
+  for i in 0..<count {
+    let progress = CGFloat(i) / CGFloat(count - 1)
+    let name = String(format: "%@/splash-drip-%02d.png", a[2], i)
+    renderSplash(to: name, letter: a[3], dot: a[4], width: width, progress: progress)
+  }
+  print("frames → \(a[2]) (\(count) images)")
+default:
+  print("usage: icon <out> <bg> <letter> <dot> [size] | splash <out> <letter> <dot> [width] [progress] | frames <dir> <letter> <dot> [width] [count]")
+  exit(1)
+}

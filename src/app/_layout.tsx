@@ -6,13 +6,19 @@ import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
 import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, spacing, type ThemeColors } from '../../constants/theme';
+import { DripSplash } from '../components/DripSplash';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { ThemeProvider, useTheme, useThemedStyles } from '../lib/theme';
+
+// Keep the still splash on screen until the drip animation is ready to take over.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   return (
@@ -32,29 +38,38 @@ function AppShell() {
     DMSans_600SemiBold,
     DMSans_700Bold,
   });
+  // The drip animation plays once per app launch, over everything.
+  const [showDrip, setShowDrip] = useState(true);
+  const hideNativeSplash = useCallback(() => {
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
+  const dripDone = useCallback(() => setShowDrip(false), []);
 
   if (!fontsLoaded) {
-    // Plain background for the split second while the fonts load.
-    return <View style={styles.center} />;
+    // The still native splash stays up while the fonts load.
+    return null;
   }
 
-  if (!isSupabaseConfigured) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.setupTitle}>Almost ready</Text>
-        <Text style={styles.setupText}>
-          Add your Supabase URL and publishable key to the .env file, then restart the dev server.
-        </Text>
-      </View>
-    );
-  }
-
-  return (
+  const content = !isSupabaseConfigured ? (
+    <View style={styles.center}>
+      <Text style={styles.setupTitle}>Almost ready</Text>
+      <Text style={styles.setupText}>
+        Add your Supabase URL and publishable key to the .env file, then restart the dev server.
+      </Text>
+    </View>
+  ) : (
     <AuthProvider>
-      {/* Light clock/battery icons on the dark background, dark ones on the light background */}
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {/* Light clock/battery icons on the dark background (and during the splash), dark ones on light */}
+      <StatusBar style={scheme === 'dark' || showDrip ? 'light' : 'dark'} />
       <RootNavigator />
     </AuthProvider>
+  );
+
+  return (
+    <View style={styles.root}>
+      {content}
+      {showDrip && <DripSplash onReady={hideNativeSplash} onDone={dripDone} />}
+    </View>
   );
 }
 
@@ -94,6 +109,7 @@ function RootNavigator() {
 
 const makeStyles = (c: ThemeColors) =>
   StyleSheet.create({
+    root: { flex: 1, backgroundColor: c.background },
     center: {
       flex: 1,
       backgroundColor: c.background,
