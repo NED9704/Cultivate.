@@ -1,5 +1,6 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { Link, Redirect } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -23,6 +24,7 @@ import {
   type ThemeColors,
 } from '../../constants/theme';
 import { Logo } from '../components/Logo';
+import { isAppleSignInAvailable, signInWithApple } from '../lib/appleAuth';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { useTheme, useThemedStyles } from '../lib/theme';
@@ -30,10 +32,12 @@ import { useTheme, useThemedStyles } from '../lib/theme';
 type Mode = 'sign-in' | 'sign-up';
 
 const MIN_PASSWORD = 8;
+/** Same height as the sign-in button, a pill to match the app's rounded style. */
+const APPLE_BUTTON_HEIGHT = minTapSize + 8;
 
 export default function SignInScreen() {
   const { session } = useAuth();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [mode, setMode] = useState<Mode>('sign-in');
   const [displayName, setDisplayName] = useState('');
@@ -42,11 +46,37 @@ export default function SignInScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [appleAvailable, setAppleAvailable] = useState(false);
+  const [appleBusy, setAppleBusy] = useState(false);
+
+  useEffect(() => {
+    isAppleSignInAvailable().then(setAppleAvailable);
+  }, []);
 
   const isSignUp = mode === 'sign-up';
 
   // Already signed in (or just signed in): go to the Library.
   if (session) return <Redirect href="/" />;
+
+  async function handleApple() {
+    if (appleBusy) return;
+    setError(null);
+    setNotice(null);
+    setAppleBusy(true);
+    try {
+      await signInWithApple(); // 'cancelled' needs no message
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      setError(
+        message.toLowerCase().includes('fetch') || message.toLowerCase().includes('network')
+          ? 'Can’t reach the server. Check your internet connection.'
+          : 'Couldn’t sign in with Apple. Please try again.',
+      );
+    } finally {
+      setAppleBusy(false);
+    }
+    // On success the layout notices the new session and opens the Library.
+  }
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -101,6 +131,40 @@ export default function SignInScreen() {
           <View style={styles.content}>
             <Logo size={48} style={styles.logo} />
             <Text style={styles.tagline}>Your cosy shelf of books, movies and series.</Text>
+
+            {appleAvailable && (
+              <View style={styles.appleBlock}>
+                <View style={appleBusy && styles.pressed} pointerEvents={appleBusy ? 'none' : 'auto'}>
+                  <AppleAuthentication.AppleAuthenticationButton
+                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                    buttonStyle={
+                      scheme === 'dark'
+                        ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                        : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                    }
+                    cornerRadius={APPLE_BUTTON_HEIGHT / 2}
+                    style={styles.appleButton}
+                    onPress={handleApple}
+                  />
+                </View>
+                <Text style={styles.appleLegal}>
+                  By continuing, you agree to our{' '}
+                  <Link href="/terms" style={styles.appleLegalLink}>
+                    Terms
+                  </Link>{' '}
+                  and{' '}
+                  <Link href="/privacy" style={styles.appleLegalLink}>
+                    Privacy Policy
+                  </Link>
+                  .
+                </Text>
+                <View style={styles.orRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <View style={styles.orLine} />
+                  <Text style={styles.orText}>or</Text>
+                  <View style={styles.orLine} />
+                </View>
+              </View>
+            )}
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>{isSignUp ? 'Create your account' : 'Welcome back'}</Text>
@@ -251,6 +315,20 @@ const makeStyles = (c: ThemeColors, scheme: ColorScheme) =>
     marginTop: spacing.sm,
     marginBottom: spacing.xl,
   },
+  appleBlock: { marginBottom: spacing.lg },
+  appleButton: { width: '100%', height: APPLE_BUTTON_HEIGHT },
+  appleLegal: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    color: c.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.sm,
+  },
+  appleLegalLink: { fontFamily: fonts.bodyBold, color: c.text, textDecorationLine: 'underline' },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.lg },
+  orLine: { flex: 1, height: 1, backgroundColor: c.divider },
+  orText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: c.textSecondary },
   card: {
     backgroundColor: c.surface,
     borderRadius: radius.lg,

@@ -7,7 +7,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mycultivate.app",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -34,7 +36,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#261505"
         }
-      ]
+      ],
+      "expo-apple-authentication"
     ],
     "scheme": "cultivate",
     "backgroundColor": "#261505",

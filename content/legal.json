@@ -3,7 +3,7 @@
     "operator": "Malak Nasreldin",
     "email": "support@my-cultivate.com",
     "canton": "the canton of Vaud",
-    "effectiveDate": "23 November 2026",
+    "effectiveDate": "8 December 2026",
     "minimumAge": 16
   },
   "privacy": {
@@ -24,6 +24,7 @@
           {
             "ul": [
               "Account details: your email address and password. Your password is stored securely in scrambled (hashed) form; we can never see it.",
+              "If you use Sign in with Apple: Apple gives us an email address (your real one, or a private relay address if you choose \"Hide My Email\") and, the first time only, your name. We never see your Apple ID password.",
               "Profile: the name you choose to show, if you add one.",
               "Your library: the books, movies and series you add, with their title, type, status, author/director/creator, year, cover image link, short description, rating, finish date and the dates you added or changed them.",
               "Your notes: we store what you write in the notes area of each item, so the app can show your notes back to you on any device you sign in on. Your notes are private: only you can see them, they are never shown to anyone else (even if you later share your library), and we do not read, analyse or share them.",
@@ -56,6 +57,7 @@
           {
             "ul": [
               "Supabase (database and sign-in). Your account, profile, library and notes are stored on Supabase servers in the European Union (Ireland). Supabase also sends our sign-up confirmation emails.",
+              "Apple, if you choose Sign in with Apple. Apple confirms who you are and tells us your sign-in is genuine. Apple's own privacy policy applies to what Apple handles.",
               "Open Library (run by the Internet Archive, USA), Google Books (Google, USA) and TMDB (The Movie Database). When you type a title in the add form, the text you type is sent to one of these services to find matching books, movies or series. Like any website, they also see your device's IP address. Cover images and posters are loaded from their servers. We do not send them your name, email, library or notes."
             ]
           },
