@@ -203,7 +203,7 @@ export default function LibraryScreen() {
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => <ItemCard item={item} />}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 125 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
@@ -236,7 +236,7 @@ export default function LibraryScreen() {
           accessibilityLabel={`Add a ${active.singular.toLowerCase()}`}
           style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
         >
-          <Feather name="plus" size={30} color={colors.onAccentIcon} />
+          <Feather name="plus" size={38} color={colors.onAccentIcon} />
         </Pressable>
       </View>
     </SafeAreaView>
@@ -447,9 +447,9 @@ const makeStyles = (c: ThemeColors, scheme: ColorScheme) =>
     alignItems: 'center',
   },
   addButton: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 75,
+    height: 75,
+    borderRadius: 37.5,
     backgroundColor: c.accent,
     alignItems: 'center',
     justifyContent: 'center',
