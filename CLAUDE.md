@@ -20,6 +20,8 @@ The owner is a **beginner with no coding experience**, working 5–10 hours a we
 
 - **Expo** (latest stable SDK), **TypeScript**, **Expo Router** for navigation
 - **Supabase** for auth (email + password, plus Sign in with Apple) and the database, with Row Level Security on every table
+- **Auth emails:** sent through Infomaniak SMTP from support@my-cultivate.com (Supabase custom SMTP, mailbox device password; host mail.infomaniak.com, port 465). Site URL is https://my-cultivate.com; sign-up confirmation links redirect to https://my-cultivate.com/confirmed (built by `npm run legal:web` into `docs/`). The branded "Confirm signup" template lives in `supabase/templates/confirm-signup.html`. Bundle ID: `com.mycultivate.app`.
+- **Website:** my-cultivate.com is GitHub Pages serving `docs/` (Privacy, Terms, confirmed page), generated from `content/legal.json`.
 - Testing on device with **Expo Go**; later **EAS Build** and **EAS Submit** for TestFlight and the App Store (no Mac build tools needed)
 - Later, for in-app purchases: **RevenueCat** (`react-native-purchases`). This needs a development build rather than Expo Go.
 - Book lookup: Open Library search API (free, no key), with Google Books (free key, restricted to the Books API, in `.env` as EXPO_PUBLIC_GOOGLE_BOOKS_KEY) as a backup when Open Library is unreachable. Movies and series: TMDB, once I've checked its terms. It requires attribution.
