@@ -32,6 +32,8 @@ import { useTheme, useThemedStyles } from '../lib/theme';
 type Mode = 'sign-in' | 'sign-up';
 
 const MIN_PASSWORD = 8;
+/** Must also be in Supabase → Authentication → URL Configuration → Redirect URLs. */
+const EMAIL_CONFIRMED_URL = 'https://my-cultivate.com/confirmed';
 /** Same height as the sign-in button, a pill to match the app's rounded style. */
 const APPLE_BUTTON_HEIGHT = minTapSize + 8;
 
@@ -103,7 +105,11 @@ export default function SignInScreen() {
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
-        options: { data: { display_name: displayName.trim() } },
+        options: {
+          data: { display_name: displayName.trim() },
+          // The link in the confirmation email opens this friendly page on our website.
+          emailRedirectTo: EMAIL_CONFIRMED_URL,
+        },
       });
       if (signUpError) {
         setError(friendlyError(signUpError.message));

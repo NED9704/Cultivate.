@@ -101,12 +101,42 @@ const home = page(
 <p>Contact: ${text('{email}')}</p>`,
 );
 
+// Where Supabase sends people after they tap the link in the sign-up email.
+// Supabase adds sign-in details (or an error) after "#" in the address: the page
+// only reads whether there's an error, then removes the rest from the address bar.
+const confirmed = page(
+  'Email confirmed',
+  `<div id="ok">
+<h1>Your email is confirmed ☕</h1>
+<p>Welcome to Cultivate.! Go back to the app and sign in with your email and password.</p>
+<p>You can close this page.</p>
+</div>
+<div id="failed" hidden>
+<h1>This link has expired</h1>
+<p>Confirmation links only work once and for a limited time. Open Cultivate. and sign in with your email and password: if your email still needs confirming, the app will tell you, and you can create the account again to get a fresh link.</p>
+<p>Need help? Write to ${text('{email}')}.</p>
+</div>
+<script>
+  (function () {
+    var hash = window.location.hash || '';
+    var search = window.location.search || '';
+    if (/error/.test(hash) || /error/.test(search)) {
+      document.getElementById('ok').hidden = true;
+      document.getElementById('failed').hidden = false;
+    }
+    // Remove the sign-in details from the address bar; this page doesn't use them.
+    if (hash || search) history.replaceState(null, '', window.location.pathname);
+  })();
+</script>`,
+);
+
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'index.html'), home);
+writeFileSync(join(outDir, 'confirmed.html'), confirmed);
 writeFileSync(join(outDir, 'privacy.html'), documentPage(legal.privacy));
 writeFileSync(join(outDir, 'terms.html'), documentPage(legal.terms));
 // Tell GitHub Pages to serve the files as they are.
 writeFileSync(join(outDir, '.nojekyll'), '');
 // Serve the pages on our own domain (DNS for it points at GitHub Pages).
 writeFileSync(join(outDir, 'CNAME'), `${SITE_DOMAIN}\n`);
-console.log('Wrote docs/index.html, docs/privacy.html and docs/terms.html');
+console.log('Wrote docs/index.html, confirmed.html, privacy.html and terms.html');
