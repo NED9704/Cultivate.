@@ -173,8 +173,44 @@ func renderSplash(to path: String, letter: String, dot: String, width: Int, prog
   }
 }
 
+// DM Sans for social-media text (same body font as the app).
+for weight in ["400Regular/DMSans_400Regular", "700Bold/DMSans_700Bold"] {
+  let url = URL(fileURLWithPath: "node_modules/@expo-google-fonts/dm-sans/\(weight).ttf")
+  CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+}
+
+/// One line of DM Sans text, centred horizontally with its baseline at `y`.
+func drawLine(_ text: String, y: CGFloat, size: CGFloat, bold: Bool, hex: String, width: CGFloat, tracking: CGFloat = 0) {
+  let font = NSFont(name: bold ? "DMSans-Bold" : "DMSans-Regular", size: size) ?? NSFont.systemFont(ofSize: size)
+  let str = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color(hex), .kern: tracking])
+  let line = CTLineCreateWithAttributedString(str)
+  let w = CTLineGetTypographicBounds(line, nil, nil, nil)
+  let ctx = NSGraphicsContext.current!.cgContext
+  ctx.textPosition = CGPoint(x: (width - CGFloat(w)) / 2, y: y)
+  CTLineDraw(line, ctx)
+}
+
+/// Instagram "coming soon" teaser, 1080×1350 (4:5 portrait), dark chocolate background.
+func renderTeaser(to path: String) {
+  let w = 1080, h = 1350
+  render(width: w, height: h, to: path, opaque: true) { rect in
+    color("#261505").setFill(); rect.fill()
+    // Wordmark with the chocolate-milk drip, a little above the middle.
+    let markRect = NSRect(x: 90, y: CGFloat(h) * 0.50, width: CGFloat(w) - 180, height: 280)
+    drawCentred(wordmark("Cultivate", size: 172, letter: color("#E6D5BE"), dot: color("#D9781F")),
+                in: markRect, progress: 1)
+    drawLine("Your cosy shelf of", y: CGFloat(h) * 0.40, size: 50, bold: false, hex: "#E6D5BE", width: CGFloat(w))
+    drawLine("books, movies and series.", y: CGFloat(h) * 0.40 - 66, size: 50, bold: false, hex: "#E6D5BE", width: CGFloat(w))
+    drawLine("COMING SOON TO THE APP STORE", y: CGFloat(h) * 0.12, size: 30, bold: true, hex: "#D9781F",
+             width: CGFloat(w), tracking: 3)
+  }
+}
+
 let a = CommandLine.arguments
 switch a.count > 1 ? a[1] : "" {
+case "teaser" where a.count >= 3:
+  renderTeaser(to: a[2])
+  print("teaser → \(a[2])")
 case "icon" where a.count >= 6:
   let size = a.count > 6 ? Int(a[6])! : 1024
   render(width: size, height: size, to: a[2], opaque: true) { rect in
