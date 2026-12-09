@@ -43,6 +43,17 @@
     "backgroundColor": "#261505",
     "experiments": {
       "typedRoutes": true
+    },
+    "owner": "ned9704",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "c939b644-3088-45b6-a0eb-8753dfe010f9"
+      }
     }
   }
 }
