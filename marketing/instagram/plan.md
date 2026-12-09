@@ -44,7 +44,7 @@ Post roughly 2–3 times a week. Instagram shows newest first, so post #1 ends u
 
 **Post 1: Coming soon**
 ```
-Something cosy is brewing ☕
+Something cozy is brewing ☕
 
 Cultivate. is a little app for keeping one shelf of everything you read and watch: books, movies and series, with private notes on each one.
 
@@ -52,7 +52,7 @@ No ads. No noise. Just your shelf.
 
 Coming soon to the App Store. Follow along while we put the kettle on ✨
 
-#bookstagram #booktok #readinglist #tbr #watchlist #movielover #cosyvibes #indieapp
+#bookstagram #booktok #readinglist #tbr #watchlist #movielover #cozyvibes #indieapp
 ```
 
 **Post 2: The chocolate drip (Reel)**

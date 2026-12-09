@@ -279,7 +279,7 @@ func renderTeaser(to path: String) {
     let markRect = NSRect(x: 90, y: CGFloat(h) * 0.50, width: CGFloat(w) - 180, height: 280)
     drawCentred(wordmark("Cultivate", size: 172, letter: color("#E6D5BE"), dot: color("#D9781F")),
                 in: markRect, progress: 1)
-    drawLine("Your cosy shelf of", y: CGFloat(h) * 0.40, size: 50, bold: false, hex: "#E6D5BE", width: CGFloat(w))
+    drawLine("Your cozy shelf of", y: CGFloat(h) * 0.40, size: 50, bold: false, hex: "#E6D5BE", width: CGFloat(w))
     drawLine("books, movies and series.", y: CGFloat(h) * 0.40 - 66, size: 50, bold: false, hex: "#E6D5BE", width: CGFloat(w))
     drawLine("COMING SOON TO THE APP STORE", y: CGFloat(h) * 0.12, size: 30, bold: true, hex: "#D9781F",
              width: CGFloat(w), tracking: 3)
