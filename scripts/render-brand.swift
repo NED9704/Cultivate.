@@ -288,24 +288,30 @@ func renderOrigin(to path: String) {
     drawLine("My notes app was", y: h - 170, size: 64, bold: true, hex: "#E6D5BE", width: w)
     drawLine("full of lists.", y: h - 250, size: 64, bold: true, hex: "#E6D5BE", width: w)
 
-    // A creme "note" card with messy lists.
-    let card = NSRect(x: 150, y: 480, width: w - 300, height: 500)
+    // A creme card like a notes app: to-get-to notes mixed in with everyday ones.
+    let card = NSRect(x: 150, y: 440, width: w - 300, height: 560)
     color("#FBF4E9").setFill()
     NSBezierPath(roundedRect: card, xRadius: 34, yRadius: 34).fill()
     let left = card.minX + 56
     var y = card.maxY - 84
-    drawLineLeft("Lists", x: left, y: y, size: 38, bold: true, hex: "#2E1A06")
-    y -= 70
-    for item in ["📚 books to read", "🎬 movies someone recommended", "📺 series to start",
-                 "📚 that book from the podcast??", "🎬 watch this weekend (2023)"] {
-      drawLineLeft(item, x: left, y: y, size: 32, bold: false, hex: "#4A2E1C")
+    drawLineLeft("Notes", x: left, y: y, size: 38, bold: true, hex: "#2E1A06")
+    y -= 74
+    let notes = ["Groceries list", "Books to read", "Birthday gift ideas", "Movies to watch",
+                 "Packing list", "Series to watch"]
+    for (i, note) in notes.enumerated() {
+      drawLineLeft(note, x: left, y: y, size: 32, bold: false, hex: "#4A2E1C")
+      if i < notes.count - 1 {
+        // Thin separator line between notes, like a notes app.
+        color("#E6D5BE").setFill()
+        NSRect(x: left, y: y - 24, width: card.width - 112, height: 2).fill()
+      }
       y -= 62
     }
-    drawLineLeft("…and 40 more", x: left, y: y, size: 28, bold: false, hex: "#6B4532")
+    drawLineLeft("…and 40 more", x: left, y: y - 4, size: 28, bold: false, hex: "#6B4532")
 
-    drawLine("So I made one cozy shelf", y: 360, size: 46, bold: false, hex: "#E6D5BE", width: w)
-    drawLine("for all of them.", y: 300, size: 46, bold: false, hex: "#E6D5BE", width: w)
-    let markRect = NSRect(x: 300, y: 90, width: w - 600, height: 150)
+    drawLine("So I made one cozy shelf", y: 335, size: 46, bold: false, hex: "#E6D5BE", width: w)
+    drawLine("for all of them.", y: 275, size: 46, bold: false, hex: "#E6D5BE", width: w)
+    let markRect = NSRect(x: 300, y: 75, width: w - 600, height: 150)
     drawCentred(wordmark("Cultivate", size: 92, letter: color("#E6D5BE"), dot: color("#D9781F")),
                 in: markRect, progress: 1)
   }

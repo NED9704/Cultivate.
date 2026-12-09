@@ -61,7 +61,7 @@ Coming soon to the App Store. Follow along while we put the kettle on ✨
 ```
 Confession: my notes app was a graveyard of lists 📝
 
-"Books to read." "Movies someone recommended." "Series to start." Scattered, endless, and I could never find the right one when I actually had time to read or watch something.
+"Books to read." "Movies to watch." "Series to watch." Buried somewhere between my groceries list and my packing list, and I could never find the right one when I actually had time to read or watch something.
 
 So I made Cultivate.: one cozy shelf for everything you want to get to, and everything you've loved.
 
