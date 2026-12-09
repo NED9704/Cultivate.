@@ -15,7 +15,9 @@ var fontError: Unmanaged<CFError>?
 CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: fontPath) as CFURL, .process, &fontError)
 
 /// Flat chocolate-milk syrup colour (matte, no gloss).
-let SYRUP_COLOR = "#8F5D3D"
+let SYRUP_COLOR = "#7A4B30"
+/// How bright the shine on the syrup is (0 = none, 1 = pure white).
+let SHINE_OPACITY: CGFloat = 0.45
 /// How much further down the syrup reaches on the app icon's "C" than on the splash wordmark.
 let ICON_DRIP_DEPTH: CGFloat = 1.7
 
@@ -34,7 +36,7 @@ func wordmark(_ text: String, size: CGFloat, letter: NSColor, dot: NSColor) -> N
 }
 
 /// Draws `str` centred on its visible ink (not the font's line box), so it looks optically centred,
-/// then the syrup over its letters (not the dot) at `progress` (0 = none, 1 = fully settled).
+/// then the syrup over its letters and the dot at `progress` (0 = none, 1 = fully settled).
 func drawCentred(_ str: NSAttributedString, in rect: NSRect, progress: CGFloat, depthScale: CGFloat = 1) {
   let line = CTLineCreateWithAttributedString(str)
   let ink = CTLineGetImageBounds(line, nil)
@@ -43,11 +45,11 @@ func drawCentred(_ str: NSAttributedString, in rect: NSRect, progress: CGFloat, 
   ctx.textPosition = origin
   CTLineDraw(line, ctx)
   if progress > 0 {
-    drawSyrup(line: line, origin: origin, letterCount: str.length - 1, progress: progress, depthScale: depthScale, ctx: ctx)
+    drawSyrup(line: line, origin: origin, glyphCount: str.length, progress: progress, depthScale: depthScale, ctx: ctx)
   }
 }
 
-/// Outlines of the first `count` glyphs of a line (the letters, without the final dot), one per letter.
+/// Outlines of the first `count` glyphs of a line, one per glyph.
 func letterPaths(_ line: CTLine, origin: CGPoint, count: Int) -> [CGPath] {
   var paths: [CGPath] = []
   var done = 0
@@ -79,30 +81,40 @@ func easeOutBack(_ t: CGFloat) -> CGFloat {
   return 1 + c3 * pow(t - 1, 3) + c1 * pow(t - 1, 2)
 }
 
-/// Chocolate-milk syrup over the top of each letter, with a smooth wavy lower edge.
-/// Clipped to the letter shapes so the text stays crisp and readable.
-/// The pour sweeps left to right: each letter starts a little after the one before.
-func drawSyrup(line: CTLine, origin: CGPoint, letterCount: Int, progress p: CGFloat, depthScale: CGFloat = 1,
+/// Chocolate-milk syrup over the top of each letter and the final dot, with a smooth
+/// wavy lower edge. Clipped to the shapes so the text stays crisp and readable.
+/// The pour sweeps left to right: each glyph starts a little after the one before.
+/// Only the first letter (the "C") gets a glint of shine.
+func drawSyrup(line: CTLine, origin: CGPoint, glyphCount: Int, progress p: CGFloat, depthScale: CGFloat = 1,
                ctx: CGContext) {
-  let letters = letterPaths(line, origin: origin, count: letterCount)
+  let glyphs = letterPaths(line, origin: origin, count: glyphCount)
+  guard let dot = glyphs.last, glyphs.count >= 2 else { return }
+  let letters = Array(glyphs.dropLast())
   // One size for every letter, from the tallest, so the waves match across the word.
   let h = letters.reduce(CGFloat(0)) { max($0, $1.boundingBoxOfPath.height) }
-  // How far each wave hangs below the coat (× h).
+  // How far each wave hangs below the coat (× size).
   let depths: [CGFloat] = [0.15, 0.27, 0.11, 0.22, 0.31, 0.14, 0.24, 0.18]
-  let n = CGFloat(max(letters.count - 1, 1))
-  for (index, letter) in letters.enumerated() {
-    let delay = letters.count > 1 ? 0.25 * CGFloat(index) / n : 0
-    let q = clamp((p - delay) / 0.75)                // this letter's own 0…1
+  let n = CGFloat(max(glyphs.count - 1, 1))
+  for (index, glyph) in glyphs.enumerated() {
+    let isDot = index == glyphs.count - 1
+    let delay = 0.25 * CGFloat(index) / n
+    let q = clamp((p - delay) / 0.75)                // this glyph's own 0…1
     let coat = easeOut(clamp(q / 0.5))               // syrup spreads over the top first…
     let drip = q <= 0.3 ? 0 : easeOutBack(clamp((q - 0.3) / 0.7)) // …then the waves stretch down
-    if coat > 0 {
-      drawSyrupCoat(on: letter, size: h, depths: depths, offset: index * 3, coat: coat * depthScale, drip: drip, ctx: ctx)
+    guard coat > 0 else { continue }
+    if isDot {
+      // The dot is much smaller than the letters: scale its coat and waves to the dot itself.
+      drawSyrupCoat(on: dot, size: dot.boundingBoxOfPath.height * 1.6, depths: depths, offset: index * 3,
+                    coat: coat, drip: drip, glint: false, ctx: ctx)
+    } else {
+      drawSyrupCoat(on: glyph, size: h, depths: depths, offset: index * 3, coat: coat * depthScale, drip: drip,
+                    glint: index == 0, ctx: ctx)
     }
   }
 }
 
 func drawSyrupCoat(on letter: CGPath, size h: CGFloat, depths: [CGFloat], offset: Int,
-                   coat: CGFloat, drip: CGFloat, ctx: CGContext) {
+                   coat: CGFloat, drip: CGFloat, glint: Bool, ctx: CGContext) {
   let box = letter.boundingBoxOfPath
   let coatBottom = box.maxY - h * 0.20 * coat   // where the solid coat ends, from this letter's top
   let waveWidth = h * 0.84                       // wide waves = gentle, rounded drips
@@ -130,12 +142,44 @@ func drawSyrupCoat(on letter: CGPath, size h: CGFloat, depths: [CGFloat], offset
   syrup.addLine(to: CGPoint(x: box.minX - h, y: coatBottom))
   syrup.closeSubpath()
 
+  // Shine: one short glint near the top-left of the letter, following the
+  // curve of its top edge, like light catching the chocolate coat.
+  let shine = CGMutablePath()
+  let bw = box.width
+  let glintLength = min(h * 0.075, bw * 0.35)
+  let centreX = bw < h * 0.35 ? box.midX : box.minX + bw * 0.30
+  let inset = h * 0.065                            // how far below the letter's top edge
+  /// Top edge of the letter at x (scanning down from the top of its box).
+  func topY(_ x: CGFloat) -> CGFloat? {
+    var y = box.maxY
+    while y > box.minY {
+      if letter.contains(CGPoint(x: x, y: y)) { return y }
+      y -= max(h / 300, 0.5)
+    }
+    return nil
+  }
+  let xs = [centreX - glintLength / 2, centreX, centreX + glintLength / 2]
+  let tops = xs.compactMap { topY($0) }
+  if glint && tops.count == 3 {
+    shine.move(to: CGPoint(x: xs[0], y: tops[0] - inset))
+    shine.addQuadCurve(to: CGPoint(x: xs[2], y: tops[2] - inset),
+                       control: CGPoint(x: xs[1], y: 2 * (tops[1] - inset) - (tops[0] + tops[2]) / 2 + inset))
+  }
+
   ctx.saveGState()
   ctx.addPath(letter)
   ctx.clip()
   ctx.addPath(syrup)
   ctx.setFillColor(color(SYRUP_COLOR).cgColor)
   ctx.fillPath()
+  // Keep the shine inside the syrup (and the letter).
+  ctx.addPath(syrup)
+  ctx.clip()
+  ctx.addPath(shine)
+  ctx.setStrokeColor(NSColor(white: 1, alpha: SHINE_OPACITY).cgColor)
+  ctx.setLineWidth(h * 0.035)
+  ctx.setLineCap(.round)
+  ctx.strokePath()
   ctx.restoreGState()
 }
 
