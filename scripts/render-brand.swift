@@ -153,17 +153,53 @@ func drawSyrupCoat(on letter: CGPath, size h: CGFloat, depths: [CGFloat], offset
   func topY(_ x: CGFloat) -> CGFloat? {
     var y = box.maxY
     while y > box.minY {
-      if letter.contains(CGPoint(x: x, y: y)) { return y }
+      if letter.contains(CGPoint(x: x, y: y)) {
+        // Refine between the last outside point and this inside point, for a smooth edge.
+        var outside = y + max(h / 300, 0.5), inside = y
+        for _ in 0..<12 {
+          let m = (outside + inside) / 2
+          if letter.contains(CGPoint(x: x, y: m)) { inside = m } else { outside = m }
+        }
+        return inside
+      }
       y -= max(h / 300, 0.5)
     }
     return nil
   }
-  let xs = [centreX - glintLength / 2, centreX, centreX + glintLength / 2]
-  let tops = xs.compactMap { topY($0) }
-  if glint && tops.count == 3 {
-    shine.move(to: CGPoint(x: xs[0], y: tops[0] - inset))
-    shine.addQuadCurve(to: CGPoint(x: xs[2], y: tops[2] - inset),
-                       control: CGPoint(x: xs[1], y: 2 * (tops[1] - inset) - (tops[0] + tops[2]) / 2 + inset))
+  if glint {
+    // Follow the edge: sample the top edge densely, then push each point `inset`
+    // straight inward (perpendicular to the edge), so the glint runs parallel to
+    // the curve. Keep a piece of `glintLength` (measured along it), centred on centreX.
+    let span = glintLength * 1.5
+    let step = max(h / 400, 0.25)
+    var edge: [CGPoint] = []
+    var x = centreX - span
+    while x <= centreX + span {
+      if let y = topY(x) { edge.append(CGPoint(x: x, y: y)) }
+      x += step
+    }
+    var inner: [CGPoint] = []
+    let k = 8                                         // look a little either side for a steady direction
+    for i in 1..<max(edge.count - 1, 1) {
+      let a = edge[max(i - k, 0)], b = edge[min(i + k, edge.count - 1)]
+      let tx = b.x - a.x, ty = b.y - a.y
+      let len = max(hypot(tx, ty), 0.0001)
+      var nx = ty / len, ny = -tx / len                // perpendicular to the edge…
+      if ny > 0 { nx = -nx; ny = -ny }                 // …pointing into the letter (down)
+      inner.append(CGPoint(x: edge[i].x + nx * inset, y: edge[i].y + ny * inset))
+    }
+    if inner.count > 2 {
+      // Arc length along the inner curve, and where centreX falls on it.
+      var along: [CGFloat] = [0]
+      for i in 1..<inner.count { along.append(along[i - 1] + hypot(inner[i].x - inner[i - 1].x, inner[i].y - inner[i - 1].y)) }
+      let mid = inner.indices.min(by: { abs(edge[$0 + 1].x - centreX) < abs(edge[$1 + 1].x - centreX) }) ?? inner.count / 2
+      let from = along[mid] - glintLength / 2, to = along[mid] + glintLength / 2
+      let piece = inner.indices.filter { along[$0] >= from && along[$0] <= to }.map { inner[$0] }
+      if let first = piece.first {
+        shine.move(to: first)
+        for p in piece.dropFirst() { shine.addLine(to: p) }
+      }
+    }
   }
 
   ctx.saveGState()
