@@ -96,8 +96,12 @@ ${sections}
 
 const home = page(
   'Home',
-  `<h1>Your cosy shelf of books, movies and series.</h1>
-<p>Cultivate. is an iPhone app for keeping one personal library of what you have read and watched, or want to, with private notes on each one.</p>
+  `<h1>Your cozy shelf of books, movies and series.</h1>
+<p>Everything you want to read and watch, in one place. No more lists in your notes app.</p>
+<h2>Why Cultivate.?</h2>
+<p>It started with a messy notes app: one list of books a friend recommended, another of films to watch someday, a third of series everyone was talking about. They got long, scattered and forgotten.</p>
+<p>Cultivate. puts them all on one cozy shelf. Add something in seconds, and it finds the cover for you. Keep track of what you <strong>want to</strong> read and watch, what's <strong>in progress</strong> and what's <strong>done</strong>, with private notes on each one.</p>
+<p>Coming soon to the App Store.</p>
 <p>Contact: ${text('{email}')}</p>`,
 );
 

@@ -270,6 +270,47 @@ func drawLine(_ text: String, y: CGFloat, size: CGFloat, bold: Bool, hex: String
   CTLineDraw(line, ctx)
 }
 
+/// One line of DM Sans text, starting at x with its baseline at y.
+func drawLineLeft(_ text: String, x: CGFloat, y: CGFloat, size: CGFloat, bold: Bool, hex: String) {
+  let font = NSFont(name: bold ? "DMSans-Bold" : "DMSans-Regular", size: size) ?? NSFont.systemFont(ofSize: size)
+  let line = CTLineCreateWithAttributedString(
+    NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color(hex)]))
+  let ctx = NSGraphicsContext.current!.cgContext
+  ctx.textPosition = CGPoint(x: x, y: y)
+  CTLineDraw(line, ctx)
+}
+
+/// Instagram post 2, 1080×1350: "My notes app was full of lists." → "So I made one cozy shelf".
+func renderOrigin(to path: String) {
+  let w: CGFloat = 1080, h: CGFloat = 1350
+  render(width: Int(w), height: Int(h), to: path, opaque: true) { rect in
+    color("#261505").setFill(); rect.fill()
+    drawLine("My notes app was", y: h - 170, size: 64, bold: true, hex: "#E6D5BE", width: w)
+    drawLine("full of lists.", y: h - 250, size: 64, bold: true, hex: "#E6D5BE", width: w)
+
+    // A creme "note" card with messy lists.
+    let card = NSRect(x: 150, y: 480, width: w - 300, height: 500)
+    color("#FBF4E9").setFill()
+    NSBezierPath(roundedRect: card, xRadius: 34, yRadius: 34).fill()
+    let left = card.minX + 56
+    var y = card.maxY - 84
+    drawLineLeft("Lists", x: left, y: y, size: 38, bold: true, hex: "#2E1A06")
+    y -= 70
+    for item in ["📚 books to read", "🎬 movies someone recommended", "📺 series to start",
+                 "📚 that book from the podcast??", "🎬 watch this weekend (2023)"] {
+      drawLineLeft(item, x: left, y: y, size: 32, bold: false, hex: "#4A2E1C")
+      y -= 62
+    }
+    drawLineLeft("…and 40 more", x: left, y: y, size: 28, bold: false, hex: "#6B4532")
+
+    drawLine("So I made one cozy shelf", y: 360, size: 46, bold: false, hex: "#E6D5BE", width: w)
+    drawLine("for all of them.", y: 300, size: 46, bold: false, hex: "#E6D5BE", width: w)
+    let markRect = NSRect(x: 300, y: 90, width: w - 600, height: 150)
+    drawCentred(wordmark("Cultivate", size: 92, letter: color("#E6D5BE"), dot: color("#D9781F")),
+                in: markRect, progress: 1)
+  }
+}
+
 /// Instagram "coming soon" teaser, 1080×1350 (4:5 portrait), dark chocolate background.
 func renderTeaser(to path: String) {
   let w = 1080, h = 1350
@@ -288,6 +329,9 @@ func renderTeaser(to path: String) {
 
 let a = CommandLine.arguments
 switch a.count > 1 ? a[1] : "" {
+case "origin" where a.count >= 3:
+  renderOrigin(to: a[2])
+  print("origin → \(a[2])")
 case "teaser" where a.count >= 3:
   renderTeaser(to: a[2])
   print("teaser → \(a[2])")

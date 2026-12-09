@@ -1,5 +1,5 @@
 // Cultivate. theme — every colour and font lives here.
-// Warm and cosy: a cafe-bookshop that smells of coffee and hot chocolate.
+// Warm and cozy: a cafe-bookshop that smells of coffee and hot chocolate.
 // Two modes: dark (chocolate background, creme text) and light (the two swapped).
 
 const darkColors = {

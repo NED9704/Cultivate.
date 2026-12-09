@@ -136,7 +136,10 @@ export default function SignInScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.content}>
             <Logo size={48} style={styles.logo} />
-            <Text style={styles.tagline}>Your cosy shelf of books, movies and series.</Text>
+            <Text style={styles.tagline}>Your cozy shelf of books, movies and series.</Text>
+            <Text style={styles.subTagline}>
+              Everything you want to read and watch, in one place. No more lists in your notes app.
+            </Text>
 
             {appleAvailable && (
               <View style={styles.appleBlock}>
@@ -319,7 +322,16 @@ const makeStyles = (c: ThemeColors, scheme: ColorScheme) =>
     color: c.textSecondary,
     textAlign: 'center',
     marginTop: spacing.sm,
+  },
+  subTagline: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+    color: c.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.xs,
     marginBottom: spacing.xl,
+    paddingHorizontal: spacing.md,
   },
   appleBlock: { marginBottom: spacing.lg },
   appleButton: { width: '100%', height: APPLE_BUTTON_HEIGHT },
